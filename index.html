@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NeuroDay AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+
+<style>
+/* --- YOUR ORIGINAL STYLES --- */
+:root{ --neon:#00ffd5; --bg:#0b0f14; --card:rgba(255,255,255,.08); --danger: #ff0000; }
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    background:radial-gradient(circle at top,#121a24,#070b10);
+    font-family:Segoe UI,system-ui;
+    color:white;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow: hidden; /* Prevent scroll during prank */
+}
+
+.app{
+    width:420px;
+    max-width:94%;
+    background:var(--card);
+    backdrop-filter:blur(18px);
+    border-radius:22px;
+    padding:28px;
+    box-shadow:0 0 60px rgba(0,255,213,.25);
+    transition: 0.3s;
+}
+
+/* HEADER */
+.logo{ font-size:26px; font-weight:700; color:var(--neon); }
+.tag{ font-size:13px; opacity:.7; margin-bottom:20px; }
+
+/* INPUT */
+select,button{ width:100%; padding:14px; margin-top:12px; border-radius:12px; border:none; font-size:16px; }
+select{ background:#0e151d; color:white; border:1px solid rgba(255,255,255,.15); outline: none; }
+button{ background:linear-gradient(90deg,var(--neon),#00a2ff); color:#001b1b; font-weight:700; cursor:pointer; }
+button:active { transform: scale(0.98); }
+
+/* LOADING */
+.loading{display:none;text-align:center}
+.bar{ width:100%; height:10px; background:#0e151d; border-radius:20px; overflow:hidden; margin-top:15px; }
+.fill{ width:0%; height:100%; background:var(--neon); transition:.4s; }
+.status{ font-size:14px; margin-top:12px; opacity:.85; }
+.logs{ margin-top:14px; background:#02060a; border-radius:12px; padding:10px; font-size:12px; height:110px; overflow:auto; text-align:left; font-family: monospace; color: #00ff00; }
+
+/* RESULT */
+.result{display:none;text-align:center}
+.percent{ font-size:48px; margin:12px 0; }
+.good{color:#00ffd5}
+.bad{color:#ff5c5c}
+.badge{ display:inline-block; margin-top:8px; padding:6px 18px; border-radius:20px; font-size:12px; background:rgba(255,255,255,.15); }
+.footer{ margin-top:18px; text-align:center; font-size:11px; opacity:.5; }
+
+/* --- NEW PRANK STYLES --- */
+#prank-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.red-alert { background: var(--danger) !important; color: black !important; font-family: 'Courier New', monospace; }
+.blink { animation: blinker 0.2s linear infinite; font-size: 2rem; font-weight: bold; }
+@keyframes blinker { 50% { opacity: 0; } }
+
+#fake-terminal { font-size: 1rem; text-align: left; width: 85%; margin-top: 20px; font-family: monospace; font-weight: bold; }
+.log-line { display: block; margin: 5px 0; }
+
+/* --- NEW CRASH STYLES --- */
+#crash-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0000aa; color: white; z-index: 10000; padding: 40px; font-family: 'Segoe UI', sans-serif; cursor: none; }
+.glitch-text { font-size: 4rem; margin-top: 50px; animation: glitch 0.2s infinite; font-weight: bold; }
+@keyframes glitch { 
+    0% { transform: translate(-2px, 0); } 
+    20% { transform: translate(2px, 0); } 
+    40% { transform: translate(-2px, 2px); } 
+    100% { transform: translate(0, -2px); } 
+}
+</style>
+</head>
+
+<body>
+
+<div class="app" id="main-app">
+    <div class="logo">Day AI</div>
+    <div class="tag">If You are Intelligent, Proved it. Don't be Wrong 2 times</div>
+
+    <select id="daySelect">
+        <option value="">Select today's day...</option>
+        <option>Sunday</option>
+        <option>Monday</option>
+        <option>Tuesday</option>
+        <option>Wednesday</option>
+        <option>Thursday</option>
+        <option>Friday</option>
+        <option>Saturday</option>
+    </select>
+
+    <button onclick="runAI()">Verify With AI</button>
+
+    <div class="loading" id="loading">
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <div class="status" id="status">Booting AI core...</div>
+        <div class="logs" id="logs"></div>
+    </div>
+
+    <div class="result" id="result">
+        <h2 id="title"></h2>
+        <div class="percent" id="percent"></div>
+        <p id="message"></p>
+        <div class="badge" id="badge"></div>
+    </div>
+
+    <div class="footer">© M A H A D I</div>
+</div>
+
+<div id="prank-overlay">
+    <h1 class="blink">⚠️ DEVICE COMPROMISED ⚠️</h1>
+    <h2 style="margin-top: 10px;">UNAUTHORIZED ACCESS DETECTED</h2>
+    
+    <div style="border: 4px solid black; padding: 15px; width: 85%; background: white; color: red; font-weight: bold; margin-top: 20px; font-family: monospace; text-align: left;">
+        STATUS: <span style="color:black">CRITICAL</span><br>
+        IP ADDRESS: <span id="fake-ip">192.168.0.1</span> (TRACED)<br>
+        LOCATION: <span id="fake-loc">UNKNOWN</span><br>
+        FILE ACCESS: <span class="blink">GRANTED</span>
+    </div>
+    <div id="fake-terminal"></div>
+</div>
+
+<div id="crash-screen">
+    <p style="font-size: 80px; margin-bottom: 0;">:(</p>
+    <h2>Your device ran into a problem and needs to restart.</h2>
+    <p>We're just collecting some error info, and then we'll restart for you.</p>
+    <br>
+    <h1 class="glitch-text">CRITICAL_AI_FAILURE</h1>
+    <p style="position: absolute; bottom: 50px;">Stop Code: 0x0000DEAD</p>
+</div>
+
+<script>
+// --- CORE VARIABLES ---
+const statusText = document.getElementById("status");
+const logsBox = document.getElementById("logs");
+const fillBar = document.getElementById("fill");
+const loadingBox = document.getElementById("loading");
+const resultBox = document.getElementById("result");
+const appBox = document.getElementById("main-app");
+
+const title = document.getElementById("title");
+const percent = document.getElementById("percent");
+const message = document.getElementById("message");
+const badge = document.getElementById("badge");
+
+let wrongAttempts = 0; // Track mistakes
+
+// --- MESSAGES ---
+const messages = [
+ "Connecting to global clocks...",
+ "Syncing with NASA...",
+ "Consulting Elon Musk...",
+ "Scanning space-time...",
+ "Checking multiverse...",
+ "Finalizing result..."
+];
+
+const logs = [
+ "[SYS] AI core online",
+ "[TIME] UTC synchronized",
+ "[AI] Pattern loaded",
+ "[AI] Analyzing human input",
+ "[AI] Confidence adjusting",
+ "[SYS] Completed"
+];
+
+const jokes = [
+ "AI suspects you are from a parallel universe 🌀",
+ "Even my calculator knows today’s day.",
+ "Time perception module crashed 🤯",
+ "Please stop bending reality.",
+ "AI recommends sleep and coffee ☕"
+];
+
+const prankLogs = [
+    "Uploading Browser History to FBI...",
+    "Bypassing Windows Defender...",
+    "Sending Photos to Dark Web...",
+    "Installing 'BonziBuddy.exe'...",
+    "Bitcoin Miner Activated...",
+    "Deleting System32...",
+    "Say goodbye..."
+];
+
+// --- MAIN FUNCTION ---
+function runAI(){
+    const userDay = document.getElementById("daySelect").value;
+    if(!userDay){
+        alert("Please select a day first 😄");
+        return;
+    }
+
+    // Reset UI
+    loadingBox.style.display="block";
+    resultBox.style.display="none";
+    logsBox.innerHTML="";
+    fillBar.style.width="0%";
+    
+    // Hide inputs while loading
+    document.querySelector('button').disabled = true;
+    document.querySelector('select').disabled = true;
+
+    const today = new Date().toLocaleString("en-US",{weekday:"long"});
+    let i=0, progress=0;
+
+    const loop = setInterval(()=>{
+        statusText.innerText = messages[i] || "Analyzing...";
+        logsBox.innerHTML += logs[i] + "<br>";
+        logsBox.scrollTop = logsBox.scrollHeight;
+
+        progress += 100/messages.length;
+        fillBar.style.width = progress + "%";
+        i++;
+
+        if(i >= messages.length){
+            clearInterval(loop);
+            setTimeout(()=> {
+                // Check answer
+                handleResult(userDay === today);
+            }, 700);
+        }
+    }, 800);
+}
+
+function handleResult(correct){
+    loadingBox.style.display="none";
+    document.querySelector('button').disabled = false;
+    document.querySelector('select').disabled = false;
+
+    if(correct){
+        // SUCCESS
+        wrongAttempts = 0; // Reset count
+        showSuccessUI();
+    } else {
+        // FAIL
+        wrongAttempts++;
+        if(wrongAttempts >= 2){
+            // TRIGGER PRANK
+            triggerPrank();
+        } else {
+            // SHOW WARNING (1st Fail)
+            showFailUI();
+        }
+    }
+}
+
+function showSuccessUI(){
+    resultBox.style.display="block";
+    title.innerText = "Verification Successful ✅";
+    percent.innerText = "99.8%";
+    percent.className = "percent good";
+    message.innerText = "Your answer matches universal time consensus.";
+    badge.innerText = "Reality Stable ✔";
+    appBox.style.boxShadow = "0 0 60px rgba(0,255,213,.25)";
+}
+
+function showFailUI(){
+    resultBox.style.display="block";
+    title.innerText = "Verification Failed ❌";
+    percent.innerText = Math.floor(Math.random()*15+1) + "%";
+    percent.className = "percent bad";
+    message.innerText = jokes[Math.floor(Math.random()*jokes.length)];
+    badge.innerText = "Reality Unstable ⚠";
+    appBox.style.boxShadow = "0 0 60px rgba(255, 92, 92, 0.5)"; // Red glow
+}
+
+// --- PRANK FUNCTIONS ---
+function triggerPrank(){
+    appBox.style.display = 'none'; // Hide game
+    const overlay = document.getElementById('prank-overlay');
+    overlay.style.display = 'flex';
+    overlay.classList.add('red-alert');
+
+    // Generate random fake data
+    document.getElementById('fake-ip').innerText = "192.168." + Math.floor(Math.random()*255) + "." + Math.floor(Math.random()*255);
+    
+    // Run scary logs
+    let logIndex = 0;
+    const terminal = document.getElementById('fake-terminal');
+    
+    const interval = setInterval(() => {
+        if (logIndex >= prankLogs.length) {
+            clearInterval(interval);
+            setTimeout(triggerCrash, 1500); // Wait then crash
+            return;
+        }
+        const p = document.createElement('span');
+        p.className = 'log-line';
+        p.innerText = "> " + prankLogs[logIndex];
+        terminal.appendChild(p);
+        logIndex++;
+    }, 800);
+}
+
+function triggerCrash(){
+    document.getElementById('prank-overlay').style.display = 'none';
+    document.getElementById('crash-screen').style.display = 'block';
+    
+    // Auto reload page after 5 seconds
+    setTimeout(() => {
+        window.location.reload();
+    }, 5000);
+}
+
+// --- PWA INSTALLATION ---
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+    .then(() => console.log('NeuroDay AI Service Worker Registered'))
+    .catch(err => console.log('SW Install Failed', err));
+}
+
+</script>
+
+</body>
+</html>
